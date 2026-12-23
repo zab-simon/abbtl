@@ -202,6 +202,8 @@ function hostFacade() {
   return {
     getState: () => app.host.game.getState(),
     dispatch: (a) => app.host.dispatch(a),
+    canUndo: () => app.host.canUndo(),
+    undo: () => app.host.undo(),
     subscribe: (fn) => app.host.game.subscribe(fn),
   };
 }
@@ -339,25 +341,44 @@ function renderGame() {
   updateDecks(app.board, state);
   renderTokens(app.board, state);
 
-  const pane = app.settings.sheetPane;
+  const pane = app.settings.sheetPaneOn;
+  const undoN = app.game.canUndo ? app.game.canUndo() : 0;
   const tools = [
-    h('button' + (pane ? '.on' : ''), { onclick: () => { app.settings.sheetPane = !pane; saveSettings(app.settings); render(); } }, '📋 ' + t('ui.sheetPane')),
+    h('button' + (pane ? '.on' : ''), { onclick: () => { app.settings.sheetPaneOn = !pane; saveSettings(app.settings); render(); } }, '📋 ' + t('ui.sheetPane')),
+    app.game.undo ? h('button', { onclick: undo, disabled: undoN ? null : true, title: t('ui.undoHint') }, '↶ ' + t('ui.undo') + (undoN ? ` (${undoN})` : '')) : null,
     h('button', { onclick: openLog }, t('ui.log')),
   ];
   if (app.mode === 'local') tools.push(h('button', { onclick: () => { if (confirm(t('ui.confirmNew'))) { clearGame(); app.game = null; app.screen = 'setup'; render(); } } }, t('ui.newGame')));
   else tools.push(h('span.net-badge', {}, app.mode === 'host' ? '📶 ' + t('net.hostBadge', { n: app.host.lobby.filter(e => e.online).length }) : '📶 ' + t('net.status.' + app.remote.status.split(':')[0])),
     h('button', { onclick: () => { if (confirm(t('net.confirmLeave'))) leaveNet(); } }, t('net.leave')));
 
+  const target = sheetTarget(state);
   const sheetCol = pane ? h('section.sheet-pane', {},
-    h('div.row', {}, h('button.small', { onclick: () => openSheet(sheetTarget(state).id) }, '⤢ ' + t('ui.expand'))),
-    renderSheet(state, sheetTarget(state), canControl(sheetTarget(state).id) ? act : null)) : null;
+    h('div.row', {}, h('button.small', { onclick: () => openSheet(target.id) }, '⤢ ' + t('ui.expand'))),
+    renderSheet(state, target, canControl(target.id) ? act : null)) : null;
 
   root.innerHTML = '';
-  root.append(topbar(tools),
+  root.append(topbar(tools.filter(Boolean)),
     h('main.game' + (pane ? '.with-sheet' : ''), {},
-      h('section.board-wrap', {}, app.board),
+      h('section.board-wrap', {}, app.board, cardFloat(state)),
       h('section.side', {}, turnPanel(state), sheetCol, playersPanel(state))));
   if (app.modal) refreshModal();
+}
+
+// Карточка открывается поверх центра поля (чуть закрывая его); её можно свернуть.
+function cardFloat(state) {
+  if (!state.card || state.phase === 'gameOver') return null;
+  const p = currentPlayer(state);
+  const collapsed = app.cardCollapsed === state.card.id;
+  const toggle = h('button.small.card-toggle', { onclick: () => { app.cardCollapsed = collapsed ? null : state.card.id; render(); } }, collapsed ? '▴ ' + t('ui.showCard') : '▾ ' + t('ui.hideCard'));
+  if (collapsed) return h('div.card-float.collapsed', {}, toggle);
+  return h('div.card-float', {}, toggle, cardFace(state.card.id), ...cardActions(state, act, canControl),
+    canControl(p.id) ? h('button.primary.big.end', { onclick: () => act({ type: 'END_TURN', playerId: p.id }), disabled: state.pending ? true : null }, t('act.endTurn') + ' →') : null);
+}
+
+function undo() {
+  if (app.busy || !app.game.undo) return;
+  if (app.game.undo()) toast(t('ui.undone'));
 }
 
 function turnPanel(state) {
@@ -413,11 +434,11 @@ function turnPanel(state) {
         h('button.primary', { onclick: () => act({ type: 'BANKRUPT_FINISH', playerId: p.id }) }, t('act.bankruptFinish'))));
     }
   } else if (phase === 'card' || phase === 'endTurn') {
-    if (state.card) body.append(cardFace(state.card.id), ...cardActions(state, act, canControl));
+    if (state.card) body.append(h('div.hint', {}, t('ui.cardOnBoard')));
     else if (state.pending && canControl(state.pending.playerId)) body.append(pendingBox(state, act));
     else if (state.pending) body.append(h('div.hint', {}, t('hint.mustPay', { amount: money(state.pending.amount) })));
     else body.append(h('div.hint', {}, t('phase.endTurn')));
-    if (mine) body.append(h('button.primary.big.end', { onclick: () => act({ type: 'END_TURN', playerId: p.id }), disabled: state.pending ? true : null }, t('act.endTurn') + ' →'));
+    if (mine && (!state.card || app.cardCollapsed === state.card.id)) body.append(h('button.primary.big.end', { onclick: () => act({ type: 'END_TURN', playerId: p.id }), disabled: state.pending ? true : null }, t('act.endTurn') + ' →'));
   }
   const last = state.log.slice(-3).map(e => h('div.logline', {}, logLine(state, e)));
   return h('div.panel', {}, h('div.turnno', {}, t('ui.turn', { n: state.turn })), head, body, h('div.lastlog', {}, ...last));

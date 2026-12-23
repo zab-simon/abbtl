@@ -92,3 +92,19 @@ test('пропущенное сообщение: гость запрашивае
   host.game.dispatch({ type: 'TAKE_LOAN', playerId: p.id, amount: 1000 });
   assert.deepEqual(g.getState(), host.game.getState());
 });
+
+test('отмена: до 5 шагов назад, гости получают откат', async () => {
+  const { host, guests } = setup(1);
+  host.startGame(11, 'random');
+  const start = host.game.getState();
+  const me = host.mySeat();
+  for (let i = 0; i < 7; i++) host.dispatch({ type: 'TAKE_LOAN', playerId: me, amount: 1000 });
+  assert.equal(host.canUndo(), 5);
+  for (let i = 0; i < 5; i++) assert.ok(host.undo());
+  assert.equal(host.undo(), false);
+  const p = host.game.getState().players.find(x => x.id === me);
+  assert.equal(p.bankLoan, 2000);
+  assert.equal(host.game.history.length, 2);
+  assert.deepEqual(guests[0].getState(), host.game.getState());
+  void start;
+});

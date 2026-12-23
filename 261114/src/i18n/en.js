@@ -123,4 +123,10 @@ export const EN = {
   "net.status.error": "Network error",
   "err.notYourPlayer": "You can only act for your own player.",
   "err.offline": "No connection to the host.",
+  "ui.undo": "Undo",
+  "ui.undoHint": "Undo the last action (up to 5 steps back)",
+  "ui.undone": "Last action undone",
+  "ui.showCard": "Show card",
+  "ui.hideCard": "Collapse",
+  "ui.cardOnBoard": "The card is open on the board.",
 };

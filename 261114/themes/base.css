@@ -224,3 +224,51 @@ input.url { width: 100%; font-size: .8rem; }
 .net-badge { align-self: center; font-weight: 700; font-size: .85rem; }
 .waiting { font-size: .85rem; color: var(--muted); font-weight: 700; }
 button.on { background: var(--accent); color: var(--accent-text); }
+
+/* карточка поверх центра поля */
+.board-wrap { position: relative; }
+.card-float {
+  position: absolute; left: 50%; top: 2%; transform: translateX(-50%);
+  width: min(46%, 440px); max-height: 96%; overflow-y: auto; z-index: 5;
+  background: var(--panel); border-radius: var(--radius); padding: 8px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 6px;
+  overscroll-behavior: contain;
+}
+.card-float.collapsed { width: auto; max-height: none; padding: 4px; }
+.card-toggle { align-self: flex-end; }
+@media (orientation: portrait) { .card-float { width: min(72%, 440px); } }
+
+/* Горизонтальный экран (iPhone, iPad, компьютер): всё в один экран без прокрутки страницы.
+   Слева поле (по высоте экрана), справа ход, бланк и игроки — со своей прокруткой. */
+@media (orientation: landscape) and (min-width: 560px) {
+  html, body { overflow: hidden; }
+  #app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+  .topbar { flex: none; }
+  .game, .game.with-sheet {
+    --bw: min(68vw, calc((100dvh - var(--tb, 56px) - 12px) * 1.5));
+    flex: 1; min-height: 0; grid-template-columns: var(--bw) minmax(0, 1fr); align-items: stretch; padding-bottom: 8px;
+  }
+  .board-wrap { position: relative; top: 0; width: var(--bw); align-self: start; }
+  .board { width: 100%; height: auto; max-height: none; }
+  .side, .game.with-sheet .side { height: 100%; max-height: none; overflow-y: auto; position: static; overscroll-behavior: contain; padding-bottom: 8px; }
+  .game.with-sheet .side .players { order: 3; }
+}
+/* низкий экран (телефон горизонтально): всё компактнее */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root { --tb: 40px; }
+  body { font-size: 13px; }
+  .topbar { padding: 3px 8px; }
+  .brand { font-size: .95rem; }
+  .tools { gap: 4px; }
+  .tools button { padding: 3px 8px; font-size: .8rem; box-shadow: none; }
+  .panel { padding: 8px; }
+  .side { gap: 6px; }
+  .cur-name { font-size: 1rem; }
+  .cur-stats b { font-size: 1rem; }
+  button.big { font-size: 1rem; padding: 8px 12px; }
+  .card-title { font-size: 1rem; }
+  .card { padding: 8px; }
+  .lastlog { display: none; }
+  .card-float { width: min(44%, 360px); font-size: 12px; padding: 5px; }
+  .card-float .card-nums .big { font-size: 1.05rem; }
+}

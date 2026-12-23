@@ -120,6 +120,9 @@ export class HostSession {
   }
 
   mySeat() { return this.seats.host; }
+  // Отмена — только на устройстве хоста; гости получают полное состояние.
+  canUndo() { return this.game ? this.game.canUndo() : 0; }
+  undo() { return this.game ? this.game.undo() : false; }
   // Действие с экрана хоста — только за своего игрока.
   dispatch(action) {
     if (action.playerId !== this.mySeat()) return { error: { key: 'err.notYourPlayer', params: {} }, events: [] };

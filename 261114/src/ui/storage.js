@@ -6,7 +6,7 @@ const SETTINGS_KEY = 'vyhod.settings.v1';
 const NET_KEY = 'vyhod.net.v1';
 
 export const DEFAULT_SETTINGS = {
-  lang: 'ru', theme: 'cartoon', sound: true, diceMs: 700, stepMs: 90, professionMode: 'random', sheetPane: false,
+  lang: 'ru', theme: 'cartoon', sound: true, diceMs: 700, stepMs: 90, professionMode: 'random', sheetPaneOn: true,
 };
 
 export function loadSettings() {
